@@ -24,12 +24,9 @@ Lightweight `htop`-inspired system and process monitor built with Python 2 and P
 | `Start` | Open selected process details |
 | `Select` | Open or close controls help modal |
 | `B` | Back / Cancel / Quit |
-
 ## Usage
 
-1. Place your source files (`main.py`, `sysinfo.py`, etc.) in the app directory.
-2. Optionally place a `music.mp3` file in the same directory for background audio.
-3. Run with Python 2:
-
-```bash
-python2 main.py
+1. Extract the app folder (`HLtop`) to your handheld's apps directory.
+2. Optionally place a `music.mp3` file in the same folder for background audio.
+3. Launch **HL Top** directly from your handheld menu/launcher.
+4. 
