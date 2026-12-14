@@ -248,7 +248,6 @@ FILTER_MODES = [
     ("SDL", "sdl"),
 ]
 
-# 9 = Tab (L2) -> cycle theme; 8 = Backspace (R2) -> filter
 KEY_ACTIONS = {
     273: "UP",
     274: "DOWN",
@@ -735,7 +734,7 @@ def main():
     selected_idx = 0
     scroll_offset = 0
 
-    bat_pct, bat_status = get_battery_info()
+    bat_pct, _ = get_battery_info()
     uptime_str = get_uptime_str()
     load_str = get_load_avg()
     temp_c = get_cpu_temp_c()
@@ -816,7 +815,7 @@ def main():
             status_state["expires_at"] = 0.0
 
         if now - last_slow_refresh >= 2.0:
-            bat_pct, bat_status = get_battery_info()
+            bat_pct, _ = get_battery_info()
             uptime_str = get_uptime_str()
             load_str = get_load_avg()
             temp_c = get_cpu_temp_c()
@@ -1077,12 +1076,7 @@ def main():
         screen.blit(disk_txt, (478, 77))
 
         if bat_pct is not None:
-            if bat_status == " carregando" or bat_status == "charging":
-                bat_label = "BAT: %d%% charging" % bat_pct
-            elif bat_status:
-                bat_label = "BAT: %d%% (%s)" % (bat_pct, bat_status.strip())
-            else:
-                bat_label = "BAT: %d%%" % bat_pct
+            bat_label = "BAT: %d%%" % bat_pct
 
             if bat_pct <= 20:
                 bat_dot_color = pal["primary"]
