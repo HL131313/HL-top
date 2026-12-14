@@ -1,0 +1,6 @@
+{
+  "label": "HL Top",
+  "icon": "hltop.png",
+  "launch": "launch.sh",
+  "description": "Visual system and process monitor in Python with themes and filters"
+}
