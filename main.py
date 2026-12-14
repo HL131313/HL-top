@@ -27,6 +27,14 @@ HEIGHT = 480
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "hltop_config.json")
 MUSIC_PATH = os.path.join(BASE_DIR, "music.mp3")
+FONT_CANDIDATES = [
+    os.path.join(BASE_DIR, "fonte.ttf"),
+    os.path.join(BASE_DIR, "HackNerdFontMono-Regular.ttf"),
+    os.path.join(BASE_DIR, "HackNerdFont-Regular.ttf"),
+    os.path.join(BASE_DIR, "font.ttf"),
+    "/usr/share/fonts/truetype/nerd-fonts/HackNerdFontMono-Regular.ttf",
+    "/usr/share/fonts/TTF/HackNerdFontMono-Regular.ttf",
+]
 LOG_PATH = os.path.join(BASE_DIR, "LOG.log")
 MAX_LOG_BYTES = 262144
 STATUS_TIMEOUT_SEC = 3.0
@@ -269,6 +277,25 @@ JOY_AXIS_ACTIONS = {
     2: "THEME",
     5: "FILTER",
 }
+
+
+def _find_font_path():
+    for path in FONT_CANDIDATES:
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def _load_font(font_path, size):
+    if font_path:
+        try:
+            return pygame.font.Font(font_path, size)
+        except Exception:
+            pass
+    try:
+        return pygame.font.Font(pygame.font.get_default_font(), size)
+    except Exception:
+        return pygame.font.SysFont(None, size)
 
 
 def _trim_log_if_needed(path, max_bytes=MAX_LOG_BYTES):
@@ -650,9 +677,10 @@ def main():
     pygame.display.set_caption(APP_NAME)
     clock = pygame.time.Clock()
 
-    font_title = pygame.font.Font(pygame.font.get_default_font(), 24)
-    font_body = pygame.font.Font(pygame.font.get_default_font(), 18)
-    font_small = pygame.font.Font(pygame.font.get_default_font(), 15)
+    font_path = _find_font_path()
+    font_title = _load_font(font_path, 24)
+    font_body = _load_font(font_path, 18)
+    font_small = _load_font(font_path, 15)
 
     cfg = load_saved_config()
     app_state = {
@@ -677,19 +705,33 @@ def main():
     total_bps, dl_bps, ul_bps = net_mon.update()
 
     proc_stats = {"state_counts": {}, "total_found": 0}
-    raw_procs, state_counts, total_procs_found = proc_collector.collect(
-        0, hide_kthreads=app_state["hide_kthreads"]
-    )
-    proc_stats["state_counts"] = state_counts
-    proc_stats["total_found"] = total_procs_found
-    _, filter_needle = FILTER_MODES[app_state["filter_idx"]]
-    procs = enrich_and_sort_processes(
-        raw_procs,
-        SORT_MODES[app_state["sort_idx"]],
-        app_state["sort_desc"],
-        total_mb,
-        filter_needle,
-    )
+
+    def do_refresh_procs(ticks_diff, current_total_mb):
+        raw, counts, found = proc_collector.collect(
+            ticks_diff, hide_kthreads=app_state["hide_kthreads"]
+        )
+        proc_stats["state_counts"] = counts
+        proc_stats["total_found"] = found
+        _, needle = FILTER_MODES[app_state["filter_idx"]]
+        ordered = enrich_and_sort_processes(
+            raw,
+            SORT_MODES[app_state["sort_idx"]],
+            app_state["sort_desc"],
+            current_total_mb,
+            needle,
+        )
+        if not ordered and found > 0:
+            raw_all, _, _ = proc_collector.collect(ticks_diff, hide_kthreads=False)
+            ordered = enrich_and_sort_processes(
+                raw_all,
+                SORT_MODES[app_state["sort_idx"]],
+                app_state["sort_desc"],
+                current_total_mb,
+                None,
+            )
+        return ordered
+
+    procs = do_refresh_procs(0, total_mb)
     selected_idx = 0
     scroll_offset = 0
 
@@ -762,21 +804,6 @@ def main():
     visible_rows = 9
     row_h = 22
     list_top_y = 204
-
-    def do_refresh_procs(ticks_diff, current_total_mb):
-        raw, counts, found = proc_collector.collect(
-            ticks_diff, hide_kthreads=app_state["hide_kthreads"]
-        )
-        proc_stats["state_counts"] = counts
-        proc_stats["total_found"] = found
-        _, needle = FILTER_MODES[app_state["filter_idx"]]
-        return enrich_and_sort_processes(
-            raw,
-            SORT_MODES[app_state["sort_idx"]],
-            app_state["sort_desc"],
-            current_total_mb,
-            needle,
-        )
 
     running = True
     while running:
